@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Basket.API.Controllers
@@ -27,7 +26,6 @@ namespace Basket.API.Controllers
             _logger = logger;
         }
 
-        [Authorize(Policy = "weatherapi.read")]
         [HttpGet(Name = "GetWeatherForecast")]
         public IEnumerable<WeatherForecast> Get()
         {
