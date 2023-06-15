@@ -1,11 +1,12 @@
-﻿using RabbitMQ.Client;
+﻿using Basket.Application.IntegrationEvents.EventHandling;
+using Basket.Application.IntegrationEvents.Events;
+using Newtonsoft.Json;
+using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using System.Text;
 
-
 namespace Basket.Application.MessageSubcribers
 {
-
     public class ProductPriceChangedIntegrationEventSubcribe
     {
         private readonly ConnectionFactory _connectionFactory;
@@ -21,19 +22,25 @@ namespace Basket.Application.MessageSubcribers
         {
             _connection = _connectionFactory.CreateConnection();
             _channel = _connection.CreateModel();
-            _channel.QueueDeclare("orders", exclusive: false);
+            _channel.QueueDeclare("product-price-changes", exclusive: false);
 
             var consumer = new EventingBasicConsumer(_channel);
             consumer.Received += ConsumerOnReceived;
 
-            _channel.BasicConsume(queue: "orders", autoAck: true, consumer: consumer);
+            _channel.BasicConsume(queue: "product-price-changes", autoAck: true, consumer: consumer);
         }
 
-        private static void ConsumerOnReceived(object sender, BasicDeliverEventArgs eventArgs)
+        private void ConsumerOnReceived(object sender, BasicDeliverEventArgs eventArgs)
         {
             var body = eventArgs.Body.ToArray();
             var message = Encoding.UTF8.GetString(body);
 
+            // Deserialize the message to the appropriate event class
+            var @event = JsonConvert.DeserializeObject<ProductPriceChangedIntegrationEvent>(message);
+
+            // Handle the event
+            var handler = new ProductPriceChangedIntegrationEventHandler();
+            handler.Handle(@event).Wait(); // Added wait here because Handle is async.
 
             Console.WriteLine($"Message received: {message}");
         }
@@ -44,6 +51,4 @@ namespace Basket.Application.MessageSubcribers
             _connection?.Dispose();
         }
     }
-
-
 }
